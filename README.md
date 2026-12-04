@@ -4,6 +4,8 @@ Jeu éducatif en français pour apprendre à reconnaître les **codes erreur de 
 
 ▶️ **Jouer : https://cedricboucard.github.io/shadow-error-hunter/**
 
+![Mode Ticket : un message utilisateur, quatre codes au choix, puis la fiche officielle de dépannage](docs/mode-ticket.jpg)
+
 > Projet pédagogique **non officiel**, sans lien avec Shadow. Les fiches résument les articles publics de la section [Codes erreur du Centre d'aide Shadow](https://support.shadow.tech/hc/fr/sections/32543328888465-Codes-erreur). En cas de doute, l'article officiel fait foi : chaque fiche renvoie vers sa source.
 
 ## Modes de jeu
@@ -17,6 +19,8 @@ Un code erreur est tiré au sort. Tu dois trouver le code exact (`S-101`, `L-111
 
 Une bonne réponse rapporte 100, 60 ou 30 points selon le nombre d'indices débloqués. Chaque mauvaise réponse coûte 15 points, avec 3 essais par manche. La saisie est tolérante : `r:-1`, `s101` ou `VD 100` sont acceptés.
 
+<img src="docs/mode-devinette.jpg" alt="Mode Devinette : indices progressifs et saisie du code" width="640">
+
 ### 🎫 Mode Ticket
 Un message d'utilisateur réaliste arrive sur `#support-fr`. Tu as **15 secondes** pour choisir le bon code parmi 4. Seuls les codes sont affichés : les intitulés apparaissent après ta réponse. Plus tu réponds vite, plus tu marques. Les touches `1` à `4` du clavier fonctionnent.
 
@@ -24,6 +28,8 @@ Un message d'utilisateur réaliste arrive sur `#support-fr`. Tu as **15 secondes
 Toutes les fiches sont consultables librement, avec une recherche par code ou par mot-clé (*BSOD*, *Netflix*, *VPN*, *pilotes*…) et un filtre par famille. Chaque fiche donne la signification, la cause technique, la procédure pas à pas et le lien vers l'article officiel.
 
 ## Score, séries et grades
+
+<img src="docs/accueil.jpg" alt="Écran d'accueil : choix du mode et liste des grades" width="640">
 
 - Une partie dure **10 manches**.
 - Chaque bonne réponse consécutive ajoute un bonus de série de +10 points, plafonné à +100.
