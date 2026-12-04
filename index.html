@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Error Hunter — Simulateur Support N1</title>
+<meta name="description" content="Jeu éducatif non officiel pour réviser les codes erreur Shadow PC : mode devinette, mode ticket contre-la-montre et lexique complet.">
+<style>
+:root{
+  --bg:#0f1117;--panel:#161a23;--panel2:#1c2130;--line:#2a3142;--text:#d7deea;--muted:#8a94a8;
+  --cyan:#22d3ee;--violet:#a855f7;--green:#22c55e;--orange:#f59e0b;--red:#ef4444;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{min-height:100vh;background-image:radial-gradient(circle at 15% -10%,rgba(168,85,247,.16),transparent 45%),radial-gradient(circle at 100% 0%,rgba(34,211,238,.12),transparent 40%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(22,26,35,.85);backdrop-filter:blur(6px);position:sticky;top:8px;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:#0f1117;background:linear-gradient(135deg,var(--cyan),var(--violet));box-shadow:0 0 18px rgba(34,211,238,.35)}
+.brand h1{font-size:1.05rem;margin:0;letter-spacing:.3px}
+.brand small{display:block;color:var(--muted);font-family:var(--mono);font-size:.72rem}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:7px 12px;border-radius:9px;font-size:.88rem}
+nav.tabs button.on{color:var(--text);border-color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(34,211,238,.35),0 0 14px rgba(34,211,238,.15)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:.78rem}
+.chip{border:1px solid var(--line);background:var(--panel2);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.chip b{color:var(--cyan)}
+.chip.grade b{color:var(--violet)}
+/* panels */
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px;margin-top:16px}
+.panel h2{margin:0 0 6px;font-size:1.15rem}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.modecard{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.modecard h3{margin:0;font-size:1.05rem}
+.modecard.c1{border-top:3px solid var(--cyan)}
+.modecard.c2{border-top:3px solid var(--violet)}
+.btn{border:1px solid var(--cyan);background:rgba(34,211,238,.1);color:var(--text);padding:10px 16px;border-radius:10px;font-weight:600}
+.btn:hover{background:rgba(34,211,238,.2)}
+.btn.v{border-color:var(--violet);background:rgba(168,85,247,.12)}
+.btn.v:hover{background:rgba(168,85,247,.22)}
+.btn.ghost{border-color:var(--line);background:transparent;color:var(--muted);font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* status leds */
+.leds{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-top:10px}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.led.g{background:var(--green);box-shadow:0 0 8px var(--green)}
+.led.o{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+.led.r{background:var(--red);box-shadow:0 0 8px var(--red)}
+.blink{animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+/* terminal */
+.term{font-family:var(--mono);background:#0a0c11;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.term .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#121621;border-bottom:1px solid var(--line);font-size:.75rem;color:var(--muted)}
+.term .body{padding:14px;font-size:.9rem}
+.log{color:var(--muted);font-size:.78rem}
+.hint{border-left:3px solid var(--cyan);background:rgba(34,211,238,.06);padding:10px 12px;border-radius:0 8px 8px 0;margin:10px 0}
+.hint.h2{border-color:var(--violet);background:rgba(168,85,247,.07)}
+.hint.h3{border-color:var(--orange);background:rgba(245,158,11,.07)}
+.hint .lbl{font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.hint.locked{border-style:dashed;opacity:.55}
+input.code{font-family:var(--mono);font-size:1.1rem;text-transform:uppercase;background:#0a0c11;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;width:180px}
+input.code:focus,input.search:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.feedback{font-family:var(--mono);margin-top:10px;min-height:1.4em}
+.ok{color:var(--green)}.ko{color:var(--red)}.warn{color:var(--orange)}
+/* ticket */
+.ticket{display:flex;gap:12px;align-items:flex-start}
+.avatar{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#0f1117}
+.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:10px 14px;font-family:var(--sans);font-size:.98rem}
+.bubble .who{font-weight:700;font-size:.85rem}
+.bubble .who span{color:var(--muted);font-weight:400;font-family:var(--mono);font-size:.72rem;margin-left:6px}
+.timer{height:8px;border-radius:99px;background:#0a0c11;border:1px solid var(--line);overflow:hidden;margin:14px 0 4px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .1s linear}
+.timer.mid i{background:linear-gradient(90deg,var(--orange),#fbbf24)}
+.timer.low i{background:linear-gradient(90deg,var(--red),#f87171)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media (max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{text-align:left;border:1px solid var(--line);background:#0f131c;color:var(--text);padding:12px;border-radius:10px;display:flex;gap:10px;align-items:center}
+.choice:hover:not(:disabled){border-color:var(--violet)}
+.choice .k{font-family:var(--mono);font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.choice .c{font-family:var(--mono);font-weight:700;font-size:1.02rem;color:var(--cyan)}
+.choice .t{font-size:.8rem;color:var(--muted);display:block}
+.choices:not(.revealed) .t{display:none}
+.choices:not(.revealed) .choice{justify-content:flex-start;padding:16px 12px}
+.choices:not(.revealed) .choice .c{font-size:1.25rem}
+.choice.good{border-color:var(--green);background:rgba(34,197,94,.12)}
+.choice.bad{border-color:var(--red);background:rgba(239,68,68,.12)}
+/* fiche */
+.fiche{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:16px;margin-top:14px}
+.fiche h3{margin:6px 0 10px;font-size:1.05rem}
+.fiche h4{margin:14px 0 4px;font-size:.78rem;letter-spacing:1px;text-transform:uppercase;color:var(--violet)}
+.fiche p{margin:0}
+.fiche ol{margin:4px 0 0;padding-left:22px}
+.fiche li{margin:3px 0}
+.badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{font-family:var(--mono);font-size:.78rem;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid}
+.badge.code{color:var(--cyan);border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.08)}
+.sev{font-family:var(--mono);font-size:.7rem;padding:3px 8px;border-radius:99px;font-weight:600;letter-spacing:.4px}
+.sev.green{color:var(--green);background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4)}
+.sev.orange{color:var(--orange);background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4)}
+.sev.red{color:var(--red);background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4)}
+.src{font-size:.78rem;color:var(--muted);margin-top:12px}
+/* lexique */
+input.search{width:100%;font-size:1rem;background:#0a0c11;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 14px}
+.fams{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.fams button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:99px;padding:4px 11px;font-family:var(--mono);font-size:.78rem}
+.fams button.on{color:var(--cyan);border-color:var(--cyan)}
+.lexgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.lexitem{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:6px}
+.lexitem:hover{border-color:var(--cyan)}
+.lexitem .codes{font-family:var(--mono);font-weight:700;color:var(--cyan);font-size:.92rem}
+.lexitem .tt{font-size:.85rem}
+.count{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin-bottom:8px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(5,6,10,.75);display:none;align-items:flex-start;justify-content:center;padding:30px 14px;z-index:20;overflow:auto}
+.modal.open{display:flex}
+.modal .inner{max-width:720px;width:100%}
+/* end */
+.emoji{font-size:1.6rem;letter-spacing:3px;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:var(--panel2);border:1px solid var(--green);color:var(--text);padding:10px 16px;border-radius:10px;font-family:var(--mono);font-size:.85rem;opacity:0;transition:.25s;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+pre.share{white-space:pre-wrap;background:#0a0c11;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:.85rem}
+footer{color:var(--muted);font-size:.78rem;text-align:center;padding:28px 10px 40px}
+.hidden{display:none!important}
+.grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+.gradebox{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:.85rem}
+.gradebox b{display:block;color:var(--violet)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">SE</div>
+      <div>
+        <h1>Shadow Error Hunter</h1>
+        <small>simulateur support N1 // v1.0</small>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Navigation">
+      <button data-view="home" class="on">Accueil</button>
+      <button data-view="guess">Devinette</button>
+      <button data-view="ticket">Ticket</button>
+      <button data-view="lex">Lexique</button>
+    </nav>
+    <div class="hud" aria-live="polite">
+      <span class="chip">Score <b id="hudScore">0</b></span>
+      <span class="chip">Série <b id="hudStreak">0</b>🔥</span>
+      <span class="chip">Manche <b id="hudRound">–</b></span>
+      <span class="chip grade">Grade <b id="hudGrade">Stagiaire Garde de Nuit</b></span>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section id="view-home">
+    <div class="panel">
+      <h2>Bienvenue en salle de supervision 🛰️</h2>
+      <p class="muted">Les tickets tombent, les launchers clignotent en rouge. Ta mission : reconnaître chaque code erreur officiel Shadow PC et connaître la procédure de dépannage par cœur. Une partie dure <b>10 manches</b>.</p>
+      <div class="leds">
+        <span><i class="led g"></i>DC Strasbourg · en ligne</span>
+        <span><i class="led o blink"></i>File de tickets · chargée</span>
+        <span><i class="led r blink"></i>Technicien N1 · recherché</span>
+        <span><i class="led g"></i><span id="dbCount"></span></span>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="modecard c1">
+        <h3>🔎 Mode Devinette</h3>
+        <p class="muted">Un code tiré au sort. Tu pars du <b>symptôme</b> côté utilisateur, tu peux débloquer la <b>famille du code</b> puis la <b>manipulation recommandée</b>. Chaque indice réduit les points (100 → 60 → 30). Trois essais par manche.</p>
+        <div class="row"><button class="btn" data-start="guess">Lancer une partie</button></div>
+      </div>
+      <div class="modecard c2">
+        <h3>🎫 Mode Ticket</h3>
+        <p class="muted">Un utilisateur écrit au support. Tu as <b>15 secondes</b> pour choisir le bon code parmi 4 (codes seuls, les intitulés s'affichent après ta réponse). Plus tu réponds vite, plus tu marques. Touches <span class="mono">1–4</span> au clavier.</p>
+        <div class="row"><button class="btn v" data-start="ticket">Prendre le premier ticket</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Grades</h2>
+      <p class="muted">Ton grade dépend de ton score sur la partie en cours. Série de bonnes réponses : +10 points de bonus par réponse consécutive (plafonné à +100).</p>
+      <div class="grades" id="gradeList"></div>
+      <p class="muted mono" style="font-size:.8rem;margin-top:12px" id="records"></p>
+    </div>
+  </section>
+
+  <!-- GUESS -->
+  <section id="view-guess" class="hidden">
+    <div class="panel">
+      <div class="term">
+        <div class="bar"><span>root@n1-console:~# incident --watch</span><span id="gIncident"></span></div>
+        <div class="body">
+          <div class="log" id="gLog"></div>
+          <div class="hint" id="h1"><div class="lbl">Indice 1 · symptôme utilisateur</div><div id="h1t"></div></div>
+          <div class="hint h2 locked" id="h2"><div class="lbl">Indice 2 · famille du code</div><div id="h2t">🔒 verrouillé</div></div>
+          <div class="hint h3 locked" id="h3"><div class="lbl">Indice 3 · manipulation recommandée par le support</div><div id="h3t">🔒 verrouillé</div></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost" id="unlock">Débloquer l'indice 2 (max 60 pts)</button>
+          </div>
+          <form class="row" id="gForm" style="margin-top:14px" autocomplete="off">
+            <label for="gInput" class="mono muted">code &gt;</label>
+            <input class="code" id="gInput" placeholder="ex. S-101" maxlength="10" spellcheck="false">
+            <button class="btn" type="submit" id="gSubmit">Valider</button>
+            <button class="btn ghost" type="button" id="gGiveup">Je sèche</button>
+          </form>
+          <div class="feedback" id="gFeedback"></div>
+        </div>
+      </div>
+      <div id="gFiche"></div>
+      <div class="row" style="margin-top:14px"><button class="btn hidden" id="gNext">Manche suivante →</button></div>
+    </div>
+  </section>
+
+  <!-- TICKET -->
+  <section id="view-ticket" class="hidden">
+    <div class="panel">
+      <div class="term">
+        <div class="bar"><span>#support-fr · ticket entrant</span><span id="tIncident"></span></div>
+        <div class="body">
+          <div class="ticket">
+            <div class="avatar" id="tAvatar">?</div>
+            <div class="bubble"><div class="who" id="tWho"></div><div id="tMsg"></div></div>
+          </div>
+          <div class="timer" id="tTimer"><i id="tBar"></i></div>
+          <div class="log" id="tLeft"></div>
+          <div class="choices" id="tChoices"></div>
+          <div class="feedback" id="tFeedback"></div>
+        </div>
+      </div>
+      <div id="tFiche"></div>
+      <div class="row" style="margin-top:14px"><button class="btn v hidden" id="tNext">Ticket suivant →</button></div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="view-end" class="hidden">
+    <div class="panel">
+      <h2 id="endTitle">Fin de service</h2>
+      <p class="muted" id="endSub"></p>
+      <div class="emoji" id="endEmoji"></div>
+      <p style="font-size:1.05rem">Score : <b class="mono" id="endScore"></b> · Série max : <b class="mono" id="endStreak"></b> · Grade : <b style="color:var(--violet)" id="endGrade"></b></p>
+      <pre class="share" id="endShare"></pre>
+      <div class="row">
+        <button class="btn" id="copyBtn">📋 Copier mon score pour Discord</button>
+        <button class="btn v" id="replayBtn">Rejouer</button>
+        <button class="btn ghost" data-view-go="lex">Réviser le lexique</button>
+      </div>
+      <h3 style="margin-top:20px;font-size:1rem">Codes rencontrés pendant la partie</h3>
+      <div class="lexgrid" id="endList"></div>
+    </div>
+  </section>
+
+  <!-- LEXIQUE -->
+  <section id="view-lex" class="hidden">
+    <div class="panel">
+      <h2>Lexique des codes erreur</h2>
+      <p class="muted">Cherche par code (<span class="mono">R-300</span>, <span class="mono">a105</span>…), par mot-clé (<i>BSOD</i>, <i>pilotes</i>, <i>Netflix</i>, <i>VPN</i>…) ou filtre par famille.</p>
+      <input class="search" id="lexSearch" type="search" placeholder="Rechercher un code, un symptôme, une solution…" autocomplete="off">
+      <div class="fams" id="lexFams"></div>
+      <div class="count" id="lexCount"></div>
+      <div class="lexgrid" id="lexGrid"></div>
+    </div>
+  </section>
+
+  <footer>
+    Projet pédagogique <b>non officiel</b>, sans lien avec Shadow. Les fiches résument les articles publics de la section
+    <a href="https://support.shadow.tech/hc/fr/sections/32543328888465-Codes-erreur" target="_blank" rel="noopener">Codes erreur du Centre d'aide Shadow</a> :
+    en cas de doute, l'article officiel fait foi (lien sur chaque fiche).
+  </footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="inner"><div id="modalBody"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" id="modalClose">Fermer (Échap)</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   DONNÉES — résumées des articles officiels "Codes erreur"
+   du Centre d'aide Shadow (support.shadow.tech/hc/fr).
+   ============================================================ */
+const HC = "https://support.shadow.tech/hc/fr/articles/";
+const REPERTOIRE = HC + "32731828773393";
+const FAM = {
+  A:  "Authentification & compte : connexion au launcher, au serveur de connexion, état de l'abonnement",
+  G:  "État de la machine : votre Shadow PC n'est pas disponible (maintenance, activation, réinitialisation)",
+  L:  "Launcher : démarrage de l'application de streaming et lancement du flux",
+  R:  "Rendu & réception du stream : moteur de rendu, session de streaming, connexion au datacenter",
+  S:  "Services de streaming côté Shadow PC : Windows, GPU, pilotes, contenus protégés",
+  U:  "Updates : service de mise à jour du Shadow PC et Recovery Mode",
+  V:  "Connexion du launcher au Shadow PC : délai d'attente dépassé",
+  VD: "Communication avec le backend Shadow (configuration / assignation du compte)"
+};
+const SEV = {green:"temporaire · patienter", orange:"action utilisateur", red:"critique · support"};
+const range = (p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+"-"+(a+i));
+
+const TIMEOUT_STEPS = [
+  "Éteindre le Shadow PC depuis l'application Shadow.",
+  "Attendre 20 minutes pour laisser le Shadow PC terminer ses mises à jour ou tâches de maintenance.",
+  "Redémarrer le Shadow PC et retenter la connexion.",
+  "Si le problème persiste : vérifier la page de statut Shadow ou contacter le support."
+];
+const TIMEOUT_CAUSE = "Le Shadow PC est temporairement indisponible. Déclencheurs fréquents : changements récents dans l'environnement Windows (mises à jour système, tâches de maintenance).";
+const UPDATE_STEPS = [
+  "Contacter le support via le formulaire, en précisant le code erreur affiché sur le launcher.",
+  "Envoyer les logs depuis le launcher et communiquer au support le code de log généré.",
+  "Revenir sur le launcher et cliquer sur « Redémarrer » pour retenter la mise à jour du PC Shadow (quelques minutes)."
+];
+
+const DB = [
+{ id:"VD-100", codes:["VD-100"], fam:"VD", sev:"orange", url:HC+"34503278863377",
+  title:"Erreur communication",
+  meaning:"Une erreur est survenue lors de la communication avec le service backend de Shadow, sans explication plus détaillée.",
+  cause:"La tentative de connexion au service a échoué : le compte Shadow n'est peut-être pas correctement configuré, ou l'utilisateur n'y est pas assigné.",
+  steps:["Vérifier que le compte Shadow est correctement configuré et que l'utilisateur y est bien assigné.","Attendre 20 minutes (mises à jour ou maintenance en cours).","Redémarrer le Shadow PC et se reconnecter.","Si ça persiste : consulter la page de statut ou contacter le support."],
+  symptom:"Au lancement, l'utilisateur obtient une simple « erreur de communication » avec les services Shadow, sans aucun détail.",
+  manip:"Vérifier que le compte est bien configuré et que l'utilisateur y est assigné, puis attendre 20 min et se reconnecter.",
+  tickets:["Bonjour, ma boîte vient de me créer un accès Shadow, mais au lancement j'ai juste « erreur communication ». Rien d'autre. Mon admin jure que tout est OK de son côté 🤷","Le launcher me sort une erreur de communication avec le serveur, aucune explication. C'est un compte pro géré par notre service info, je ne suis pas sûr d'être bien rattaché dessus."]},
+
+{ id:"R-113", codes:["R-113"], fam:"R", sev:"green", url:HC+"34291673584913",
+  title:"Votre Shadow était en cours d'arrêt lors du démarrage du streaming",
+  meaning:"Tentative de connexion au Shadow PC alors qu'il est déjà en train de s'éteindre.",
+  cause:"La machine virtuelle Shadow est en cours d'extinction au moment où le moteur de rendu démarre.",
+  steps:["Patienter quelques minutes, le temps que l'arrêt se termine.","Cliquer sur « Démarrer » pour se reconnecter depuis cet appareil.","Si l'erreur continue d'apparaître : contacter le support."],
+  symptom:"L'utilisateur vient d'éteindre son Shadow et relance aussitôt : le streaming refuse de démarrer.",
+  manip:"Patienter quelques minutes que l'extinction se termine, puis cliquer sur « Démarrer ».",
+  tickets:["J'ai cliqué sur « Éteindre Shadow », j'ai réalisé que j'avais oublié de sauvegarder un truc, j'ai relancé direct… et erreur 😅","Je redémarre mon Shadow juste après l'avoir éteint et le stream ne veut pas démarrer, ça parle d'une machine en cours d'arrêt."]},
+
+{ id:"L-111", codes:["L-111"], fam:"L", sev:"green", url:HC+"34079977482257", twin:"timeout", same:true,
+  title:"Délai d'attente dépassé",
+  meaning:"Le launcher a expiré en attendant la connexion au Shadow PC.", cause:TIMEOUT_CAUSE, steps:TIMEOUT_STEPS,
+  symptom:"Le launcher patiente longuement pour joindre le Shadow PC, puis abandonne : délai d'attente dépassé (code de la famille Launcher).",
+  manip:"Éteindre le Shadow PC, attendre 20 minutes, puis le redémarrer.",
+  tickets:["Ça charge, ça charge… puis « délai d'attente dépassé ». Hier soir mon Shadow faisait des mises à jour Windows, ça a un rapport ?"]},
+
+{ id:"V-101", codes:["V-101"], fam:"V", sev:"green", url:HC+"32731810168337", twin:"timeout", same:true,
+  title:"Délai d'attente dépassé",
+  meaning:"Le launcher a expiré en attendant la connexion au Shadow PC.", cause:TIMEOUT_CAUSE, steps:TIMEOUT_STEPS,
+  symptom:"Le launcher n'arrive pas à joindre le Shadow PC à temps après une mise à jour Windows du PC cloud : délai dépassé.",
+  manip:"Éteindre le Shadow PC, attendre 20 minutes, puis le redémarrer.",
+  tickets:["Mon Shadow a installé des mises à jour Windows cette nuit et ce matin le launcher tourne dans le vide jusqu'à « délai d'attente dépassé »."]},
+
+{ id:"V-201", codes:["V-201"], fam:"V", sev:"green", url:HC+"34234410624785", twin:"timeout", same:true,
+  title:"Délai d'attente dépassé",
+  meaning:"Le launcher a expiré en attendant la connexion au Shadow PC.", cause:TIMEOUT_CAUSE, steps:TIMEOUT_STEPS,
+  symptom:"Shadow PC temporairement indisponible (maintenance en cours) : le launcher expire en attendant la connexion.",
+  manip:"Éteindre le Shadow PC, attendre 20 minutes, puis le redémarrer.",
+  tickets:["Le launcher attend, attend… et me jette avec « délai d'attente dépassé ». J'ai rien touché pourtant, sauf Windows qui voulait redémarrer pour une mise à jour."]},
+
+{ id:"V-100", codes:["V-100"], fam:"V", sev:"orange", url:HC+"32731847087889",
+  title:"Le lanceur n'a pas pu se connecter à Shadow",
+  meaning:"Le lanceur a expiré pendant l'attente de la connexion au Shadow PC.",
+  cause:"Un problème sur le réseau local empêche la connexion : mise à jour système en cours sur l'ordinateur local, pare-feu ou antivirus qui bloque Shadow, VPN/proxy, ou souci chez le fournisseur d'accès.",
+  steps:["Si l'ordinateur local se met à jour, attendre la fin avant de lancer Shadow.","Désactiver temporairement antivirus, pare-feu, VPN ou proxy, puis relancer.","Autoriser Shadow PC dans le pare-feu.","Passer en connexion filaire (Ethernet).","Redémarrer le modem/routeur : débrancher, attendre au moins 30 s, rebrancher.","Vérifier l'état du réseau chez son FAI.","Si le poste est géré par une organisation : demander à l'admin de vérifier les restrictions d'IP et les ports du pare-feu."],
+  symptom:"Le lanceur n'arrive pas à se connecter au Shadow PC, alors que l'utilisateur est derrière un VPN d'entreprise et un antivirus très strict.",
+  manip:"Désactiver temporairement VPN/proxy/antivirus, autoriser Shadow dans le pare-feu, passer en Ethernet et redémarrer la box.",
+  tickets:["Depuis que j'ai activé mon VPN et installé le nouvel antivirus, le lanceur n'arrive plus à se connecter à Shadow. Il tourne puis abandonne.","Au taf ça ne marche jamais : le lanceur n'arrive pas à se connecter à mon Shadow. Chez moi en Ethernet, aucun souci."]},
+
+{ id:"R-600", codes:[...range("R",600,633),"R-700"], fam:"R", sev:"orange", url:HC+"33870362998801", twin:"stream",
+  title:"Désolé, un problème est survenu lors de la réception du stream (R-600s / R-700)",
+  meaning:"Le launcher n'arrive pas à se connecter et à démarrer le flux vidéo (codes R-600 à R-633 et R-700).",
+  cause:"Le flux vidéo ne peut pas être reçu/affiché avec la configuration actuelle du launcher : les solutions officielles passent par le mode d'affichage sans échec, la réinitialisation des paramètres et l'activation de l'IPv4.",
+  steps:["Ouvrir le launcher → bouton Aide → « Mode d'affichage sans échec ».","Si ça ne suffit pas : Paramètres → Général → Paramètres avancés → « Réinitialiser les paramètres », confirmer.","Relancer ensuite Shadow en mode d'affichage sans échec.","Si l'erreur persiste : contacter le support et envoyer les logs."],
+  symptom:"Le launcher n'arrive pas à afficher le flux vidéo ; c'est toute une série de codes numérotés de 600 à 633 (plus un 700).",
+  manip:"Lancer le « Mode d'affichage sans échec » depuis le menu Aide, puis réinitialiser les paramètres si besoin.",
+  tickets:["Ça se connecte mais la vidéo ne vient jamais, j'ai un code en 6xx… On m'a parlé d'un mode d'affichage sans échec, c'est où ?","Problème lors de la réception du stream, avec un code qui change à chaque essai : 612, 618, 627… Je suis perdu."]},
+
+{ id:"A-102", codes:["A-102","A-105","A-106","A-108"], fam:"A", sev:"orange", url:HC+"33642013170961",
+  title:"Je n'arrive pas à me connecter au launcher Shadow (A-102 / A-105 / A-106 / A-108)",
+  meaning:"La connexion au launcher Shadow PC (authentification via le navigateur) échoue.",
+  cause:"Un élément perturbe l'authentification : réglages du navigateur, cache/cookies, bloqueur de publicité, notifications push bloquées, pare-feu/antivirus/VPN, horloge système désynchronisée ou clics multiples créant des conflits de session.",
+  steps:["Réessayer « Se connecter avec le navigateur » une seule fois (éviter les clics multiples).","Essayer un autre navigateur, le mode navigation privée ou un autre appareil.","Désinstaller l'application, redémarrer l'appareil, réinstaller Shadow PC.","Désactiver pare-feu, antivirus ou VPN (ou mettre Shadow en liste blanche, ouvrir les ports).","Désactiver les bloqueurs de pub ou mettre shadow.tech en liste blanche.","Vider le cache et les cookies du navigateur.","Autoriser les notifications push (utilisées pour l'authentification).","Synchroniser l'horloge système (Windows : Heure et langue → Synchroniser maintenant).","Sinon : contacter le support avec le navigateur utilisé, les solutions testées et une capture."],
+  symptom:"Impossible de se connecter au launcher : l'authentification ouverte dans le navigateur n'aboutit pas.",
+  manip:"Changer de navigateur (ou incognito), vider cache/cookies, couper l'adblock, autoriser les notifications push et synchroniser l'horloge.",
+  tickets:["Quand je clique sur « Se connecter avec le navigateur », la page s'ouvre mais le launcher reste bloqué puis affiche une erreur. J'ai Brave avec uBlock à fond.","Mon PC avait 15 minutes de décalage d'horloge et depuis impossible de me connecter au launcher Shadow."]},
+
+{ id:"U-200", codes:[...range("U",200,207),"U-250","U-251","U-252","U-254","U-299"], fam:"U", sev:"red", url:HC+"33566104443665", twin:"update",
+  title:"Désolé, une erreur est survenue avec le service de mise à jour de votre PC Shadow",
+  meaning:"Un composant n'a pas été correctement initialisé lors de l'installation du Mode de dépannage (Recovery Mode). Le Recovery Mode est un environnement minimal qui permet d'accéder au PC Shadow, avec moins de fonctionnalités, quand les mises à jour posent problème.",
+  cause:"Échec d'initialisation d'un composant pendant l'installation du Recovery Mode (codes U-200 à U-207, U-250 à U-254, U-299).",
+  steps:UPDATE_STEPS,
+  symptom:"Le PC Shadow ne démarre pas : le launcher signale une erreur avec le service de mise à jour, liée au mode de dépannage.",
+  manip:"Envoyer les logs au support en précisant le code, puis cliquer sur « Redémarrer » dans le launcher.",
+  tickets:["Mon launcher m'affiche « une erreur est survenue avec le service de mise à jour de votre PC Shadow », avec un code en 2xx. Il parlait d'un mode de dépannage juste avant."]},
+
+{ id:"U-101", codes:["U-101","U-102","U-103","U-104","U-105","U-106"], fam:"U", sev:"red", url:HC+"32731848635281", twin:"update",
+  title:"Un problème est survenu avec le service (U-100 à U-299)",
+  meaning:"Le Shadow PC n'a pas pu démarrer à cause d'un problème avec l'un de ses services.",
+  cause:"Un composant du Shadow PC ne répond pas ou n'a pas été installé correctement.",
+  steps:["Attendre 20 minutes avant de redémarrer : le Shadow PC tente de réparer le composant automatiquement.","Envoyer les logs depuis le launcher et copier le code de log.","Ouvrir le formulaire de contact du support, coller le code de log et préciser le code erreur.","Soumettre le formulaire : le support évalue et fournit la solution si l'erreur persiste."],
+  symptom:"Le Shadow PC ne démarre pas parce qu'un de ses services internes ne répond pas (codes en 1xx de cette famille).",
+  manip:"Attendre 20 min (réparation automatique), puis envoyer les logs et le code au support.",
+  tickets:["Mon Shadow refuse de démarrer, « un problème est survenu avec le service », code en 10x. J'ai relancé 5 fois en 2 minutes, rien."]},
+
+{ id:"G-468", codes:["G-468"], fam:"G", sev:"green", url:HC+"32731852214673", twin:"maint",
+  title:"Votre Shadow est en maintenance",
+  meaning:"Au démarrage : « Votre Shadow est en maintenance. Veuillez réessayer plus tard. »",
+  cause:"Trois cas : nouvel abonnement pas encore activé, maintenance programmée, ou réinitialisation qui ne s'est pas terminée correctement.",
+  steps:["Nouvel abonné : attendre l'e-mail de confirmation d'activation avant de se connecter.","Maintenance : attendre la fin (la page de statut indique quand le PC sera accessible).","Après une réinitialisation : attendre au moins 30 minutes ; si l'erreur persiste, relancer une réinitialisation depuis la page de compte."],
+  symptom:"L'utilisateur vient de s'abonner (ou de réinitialiser son PC) et le démarrage lui répond que son Shadow est en maintenance.",
+  manip:"Attendre l'e-mail d'activation / la fin de maintenance ; après un reset, attendre 30 min puis refaire une réinitialisation.",
+  tickets:["Je me suis abonné il y a 2 h, pas encore reçu de mail, et le launcher me dit que mon Shadow est « en maintenance » ?!","J'ai réinitialisé mon Shadow il y a 45 minutes et il est toujours en maintenance quand je clique sur Démarrer."]},
+
+{ id:"L-200", codes:["L-200","L-500"], fam:"L", sev:"green", url:HC+"32731878670353",
+  title:"Essayez de redémarrer dans quelques minutes (L-200 / L-500)",
+  meaning:"Le Shadow n'a pas pu lancer le flux ; le launcher invite à redémarrer dans quelques minutes.",
+  cause:"Problème probablement déjà connu des équipes Shadow et en cours de résolution.",
+  steps:["Redémarrer Shadow après quelques minutes.","Si ça persiste : consulter la page de statut (incident reconnu, actions en cours, contournements éventuels).","Si rien n'est signalé sur la page de statut : contacter le support pour remonter l'erreur."],
+  symptom:"Le flux ne se lance pas et le message conseille simplement de redémarrer dans quelques minutes.",
+  manip:"Redémarrer dans quelques minutes et consulter la page de statut ; contacter le support si aucun incident n'y figure.",
+  tickets:["« Essayez de redémarrer dans quelques minutes »… ok mais c'est quoi le souci ? Il y a un incident en cours ?"]},
+
+{ id:"L-100", codes:["L-100","L-101"], fam:"L", sev:"orange", url:HC+"32731851526673", twin:"launchapp",
+  title:"Échec du lancement de l'application de streaming",
+  meaning:"Shadow PC ne parvient pas à se connecter au datacenter et à démarrer le flux vidéo.",
+  cause:"Le processus de streaming a été interrompu par le système d'exploitation local : ressources insuffisantes (RAM/CPU), antivirus ou pare-feu trop restrictif, mise en veille / économie d'énergie, ou restrictions d'un poste géré par une organisation.",
+  steps:["Launcher : icône Aide → « Éteindre Shadow », attendre 2-3 minutes, relancer.","Fermer et rouvrir l'application ; redémarrer l'appareil local si le 2e essai échoue.","Ouvrir le Gestionnaire des tâches (ou Moniteur d'activité) et fermer les applications gourmandes en CPU/RAM/GPU.","Désactiver temporairement antivirus, pare-feu ou outils d'optimisation système."],
+  symptom:"Sur un vieux portable saturé d'applications, l'application de streaming se fait couper par le système dès le lancement.",
+  manip:"Libérer des ressources via le Gestionnaire des tâches, couper l'antivirus trop zélé, éteindre Shadow 2-3 min puis relancer.",
+  tickets:["J'ai 60 onglets Chrome, Discord, OBS et un jeu ouvert sur mon portable de 2016, et Shadow me dit qu'il n'a pas pu lancer l'application de streaming 🙃","Mon PC passe en mode économie d'énergie et l'application de streaming Shadow plante au lancement."]},
+
+{ id:"L-201", codes:["L-201","L-202"], fam:"L", sev:"green", url:HC+"32731865257745",
+  title:"Nos services sont actuellement surchargés",
+  meaning:"Le Shadow PC n'a pas pu démarrer le flux.",
+  cause:"L'infrastructure de Shadow est surchargée.",
+  steps:["Réessayer plus tard.","Suivre la page de statut des services pour rester informé."],
+  symptom:"Soir de grosse sortie de jeu : impossible de démarrer, le message dit que les services sont surchargés.",
+  manip:"Réessayer plus tard en suivant la page de statut.",
+  tickets:["Gros patch ce soir, tout le monde veut jouer et moi j'ai « nos services sont actuellement surchargés ». On fait comment ?"]},
+
+{ id:"L-203", codes:["L-203"], fam:"L", sev:"green", url:HC+"32731793241489",
+  title:"Shadow ne peut pas se connecter : accès prioritaire pour les 10 prochaines minutes",
+  meaning:"Le flux ne peut pas démarrer car un grand nombre d'utilisateurs tentent de se connecter en même temps ; l'utilisateur bénéficie d'un accès prioritaire pendant 10 minutes.",
+  cause:"Afflux massif de connexions simultanées.",
+  steps:["Réessayer dans quelques minutes (accès prioritaire pendant 10 minutes).","Consulter la page de statut pour plus d'informations."],
+  symptom:"Trop de monde se connecte en même temps ; le message promet un accès prioritaire pour un court moment.",
+  manip:"Réessayer dans quelques minutes, pendant la fenêtre d'accès prioritaire de 10 minutes.",
+  tickets:["Le launcher me dit que je ne peux pas me connecter mais que j'ai un « accès prioritaire pour les 10 prochaines minutes ». Je fais quoi, je spamme le bouton ?"]},
+
+{ id:"R-1", codes:["R-1"], fam:"R", sev:"orange", url:HC+"32731834882833", twin:"unknown",
+  title:"Erreur inconnue (R: -1)",
+  meaning:"Le moteur de rendu Shadow a rencontré un problème critique pendant l'exécution, ce qui peut empêcher l'application de fonctionner.",
+  cause:"Erreur critique du moteur de rendu Shadow.",
+  steps:["Redémarrer l'application Shadow, la Shadow Box ou la Shadow Ghost (règle la plupart des cas).","Sinon, éteindre complètement Shadow : Aide → Éteindre Shadow (Windows/macOS/Ubuntu) ou Paramètres → Éteindre Shadow (iOS/Android)."],
+  symptom:"En pleine session, le moteur de rendu plante avec une « erreur inconnue » au code négatif.",
+  manip:"Redémarrer l'application (ou Box/Ghost), sinon Aide → Éteindre Shadow.",
+  tickets:["Erreur inconnue avec un code bizarre, genre « -1 ». Sur ma Shadow Ghost en plus."]},
+
+{ id:"R-2", codes:["R-2"], fam:"R", sev:"orange", url:HC+"32731818942609",
+  title:"Erreur du lanceur",
+  meaning:"Erreur critique rencontrée pendant l'exécution de l'application.",
+  cause:"Un paramètre de Shadow PC est entré en conflit avec l'appareil ou ses réglages.",
+  steps:["Dans le launcher : Aide → Éteindre Shadow.","Cliquer sur Paramètres.","En bas à gauche, cliquer sur « Réinitialiser les paramètres ».","Redémarrer Shadow PC."],
+  symptom:"Après avoir bidouillé les réglages du launcher, l'utilisateur obtient une « erreur du lanceur ».",
+  manip:"Éteindre Shadow puis « Réinitialiser les paramètres » du launcher avant de redémarrer.",
+  tickets:["J'ai touché à tous les réglages du launcher pour « optimiser » et maintenant j'ai une erreur du lanceur à chaque fois 🙈"]},
+
+{ id:"R-101", codes:["R-101"], fam:"R", sev:"green", url:HC+"32731827909137",
+  title:"Vous vous êtes connecté à votre Shadow depuis un autre appareil",
+  meaning:"Connexion tentée alors que Shadow tourne déjà sur un autre appareil (ou plusieurs instances sur le même appareil).",
+  cause:"Shadow détecte une session active ailleurs et empêche les connexions simultanées.",
+  steps:["Se connecter depuis l'appareil choisi : l'autre session sera déconnectée.","Pour un double écran, suivre le guide d'ajout d'un écran supplémentaire.","Si l'erreur persiste sans usage multi-appareils : contacter le support."],
+  symptom:"La session de l'utilisateur coupe dès qu'un proche lance Shadow sur la tablette du salon.",
+  manip:"Se connecter depuis un seul appareil ; pour un 2e écran, utiliser la fonction écran supplémentaire.",
+  tickets:["Mon petit frère a ouvert Shadow sur la tablette pendant que je jouais sur le PC et ça m'a éjecté direct 😡","J'ai essayé d'ouvrir Shadow deux fois pour avoir deux fenêtres, ça me déconnecte."]},
+
+{ id:"R-103", codes:["R-103"], fam:"R", sev:"green", url:HC+"32731864782225",
+  title:"Problème temporaire lors de la connexion",
+  meaning:"Problème temporaire de connexion aux serveurs Shadow.",
+  cause:"Souci passager entre l'appareil et les serveurs.",
+  steps:["Vérifier que la connexion Internet est active et stable.","Fermer/rouvrir l'application Shadow, ou redémarrer la Shadow Box / Shadow Ghost.","Essayer la version Beta de Shadow (un correctif peut y être déjà appliqué).","Si ça persiste : contacter le support avec des détails."],
+  symptom:"La connexion échoue ponctuellement, le message parle d'un souci temporaire.",
+  manip:"Vérifier Internet, redémarrer l'appli ou la Box/Ghost, tester la version Beta.",
+  tickets:["« Problème temporaire lors de la connexion ». Temporaire depuis 20 minutes quand même… On m'a dit d'essayer la Beta ?"]},
+
+{ id:"R-105", codes:["R-105"], fam:"R", sev:"red", url:HC+"32731827732497",
+  title:"Windows a rencontré un plantage (BSOD)",
+  meaning:"Le Windows du Shadow PC a planté : écran bleu de la mort (BSOD).",
+  cause:"Erreur système fatale : Windows s'est arrêté pour éviter d'autres dommages.",
+  steps:["Dans le launcher : icône Aide → bouton d'alimentation → Éteindre Shadow, puis redémarrer.","Si le problème persiste et que le Mode de Récupération n'est pas disponible, une remise à zéro peut être nécessaire.","Avant toute remise à zéro, contacter le support pour récupérer d'éventuelles données importantes."],
+  symptom:"Écran bleu côté Windows du PC cloud, la session tombe.",
+  manip:"Aide → Éteindre Shadow puis redémarrer ; contacter le support pour les données avant une remise à zéro.",
+  tickets:["J'ai installé un driver chelou sur mon Shadow et là écran bleu, la session a coupé. J'ai des fichiers importants dessus 😰"]},
+
+{ id:"R-108", codes:["R-108","R-109","R-110"], fam:"R", sev:"orange", url:HC+"32731818657297",
+  title:"Un problème est survenu lors de la connexion à votre Shadow",
+  meaning:"L'appareil n'arrive pas à communiquer avec le datacenter et ne peut donc pas afficher le contenu.",
+  cause:"Une application, un paramètre ou une configuration réseau interfère avec la connexion aux serveurs Shadow.",
+  steps:["Fermer et rouvrir l'application Shadow PC.","Vérifier la page de statut (son datacenter est indiqué dans la section Aide du launcher).","Tester un autre réseau (autre Wi-Fi, 4G/5G) ou un autre appareil.","Désactiver antivirus, pare-feu, VPN ou proxy.","Passer en Ethernet plutôt qu'en Wi-Fi.","Redémarrer box/modem : débrancher, attendre 60 s, rallumer.","Sur mobile : privilégier la 5G (3G/4G/LTE parfois insuffisantes)."],
+  symptom:"L'appareil n'arrive pas à dialoguer avec le datacenter : la connexion au Shadow échoue, surtout sur ce réseau-là.",
+  manip:"Vérifier la page de statut du datacenter, tester un autre réseau (partage 4G/5G), passer en Ethernet, redémarrer la box.",
+  tickets:["Chez moi en Wi-Fi impossible de me connecter à mon Shadow, mais en partage de connexion 5G ça passe. Code en 10x.","Depuis que j'ai changé de box, la connexion à mon Shadow échoue à chaque fois. Le datacenter est en maintenance ou c'est moi ?"]},
+
+{ id:"S-102", codes:["S-102"], fam:"S", sev:"orange", url:HC+"32731834359953",
+  title:"Shadow a détecté une vidéo protégée que nous ne pouvons pas afficher",
+  meaning:"Un contenu protégé (DRM/HDCP) a été détecté : Shadow ne peut pas le diffuser.",
+  cause:"Shadow n'est pas autorisé à diffuser des contenus protégés (Netflix, Prime Video, Disney+, HBO, Hulu…), ou le contenu est incompatible avec le streaming.",
+  steps:["Fermer la fenêtre Shadow PC et le launcher, puis les rouvrir (ou ALT+F4).","Débrancher/rebrancher le câble HDMI pour relancer la détection HDCP.","Désactiver l'accélération matérielle/graphique du navigateur et le redémarrer.","Si ça persiste : le contenu est protégé (DRM/HDCP) et ne peut pas être diffusé via Shadow."],
+  symptom:"L'utilisateur lance une série sur une plateforme de SVOD dans son Shadow et l'image est bloquée.",
+  manip:"Fermer/rouvrir Shadow (ALT+F4), rebrancher le HDMI, désactiver l'accélération matérielle du navigateur.",
+  tickets:["Je voulais regarder Netflix sur mon Shadow et l'écran a été remplacé par un message de vidéo protégée 📺","Sur Disney+ dans Chrome sur mon Shadow, ça bloque avec un message de contenu protégé."]},
+
+{ id:"S-101", codes:["S-101"], fam:"S", sev:"red", url:HC+"32731818436881",
+  title:"Un problème est survenu avec les services de streaming",
+  meaning:"Les services de streaming du Shadow PC ne fonctionnent pas.",
+  cause:"Windows a démarré sans le GPU (carte graphique) ou sans ses pilotes activés.",
+  steps:["Éteindre Windows (Démarrer → alimentation) ou via le launcher (Aide).","Fermer l'application Shadow, attendre 5 minutes, redémarrer.","Sur le Shadow PC : Gestionnaire de périphériques → Cartes graphiques → clic droit sur le GPU NVIDIA → « Activer l'appareil ».","Installer les derniers pilotes graphiques NVIDIA.","Si ça persiste : réinitialiser le Shadow PC ou contacter le support."],
+  symptom:"Après avoir désactivé « un truc inutile » dans le Gestionnaire de périphériques, le streaming ne marche plus.",
+  manip:"Réactiver la carte graphique NVIDIA dans le Gestionnaire de périphériques et réinstaller les derniers pilotes.",
+  tickets:["J'ai voulu optimiser mon Shadow et j'ai désactivé la carte NVIDIA dans le gestionnaire de périphériques… depuis, problème avec les services de streaming 😬"]},
+
+{ id:"S-103", codes:["S-103"], fam:"S", sev:"orange", url:HC+"32731818334865",
+  title:"Mettez à jour vos pilotes graphiques sur Shadow",
+  meaning:"Les pilotes graphiques installés sur le PC cloud sont obsolètes.",
+  cause:"Shadow s'appuie sur les pilotes NVIDIA pour le rendu et l'encodage du flux ; la version installée n'est plus prise en charge (encodage côté serveur mis à jour, GPU cloud différent, ou logiciel/jeu exigeant un pilote plus récent).",
+  steps:["Si le Shadow PC est accessible : mettre à jour les pilotes NVIDIA.","Sinon : contacter le support en indiquant le code erreur."],
+  symptom:"L'utilisateur n'a jamais touché aux pilotes NVIDIA de son PC cloud depuis deux ans.",
+  manip:"Mettre à jour les pilotes graphiques NVIDIA sur le Shadow PC.",
+  tickets:["Shadow me demande de mettre à jour mes pilotes graphiques… ceux de mon Shadow ou ceux de mon PC à moi ?"]},
+
+{ id:"R-200", codes:["R-200"], fam:"R", sev:"green", url:HC+"32731801113873",
+  title:"La version du serveur de streaming est trop ancienne",
+  meaning:"Le Shadow n'a peut-être pas les dernières mises à jour d'un service nécessaire au streaming.",
+  cause:"Le Shadow PC n'est jamais éteint et ne peut donc pas appliquer les mises à jour de ses services de streaming.",
+  steps:["Éteindre son Shadow à chaque fin d'utilisation pour qu'il se mette à jour.","Relancer ensuite la connexion."],
+  symptom:"L'utilisateur laisse son Shadow allumé jour et nuit depuis des semaines ; un composant de streaming n'est plus à jour.",
+  manip:"Éteindre son Shadow à chaque fin d'utilisation.",
+  tickets:["Je laisse mon Shadow allumé 24h/24 pour mes téléchargements, et là il me dit que mon serveur de streaming est trop vieux ?"]},
+
+{ id:"R-300", codes:["R-300","R-301"], fam:"R", sev:"orange", url:HC+"32731785914897",
+  title:"Problèmes de configuration ou de résolution avec Shadow",
+  meaning:"Problème de configuration ou de résolution au démarrage du stream.",
+  cause:"Appareil incompatible ou sous la configuration minimale, pilotes graphiques locaux pas à jour, ou paramètre Shadow modifié et incompatible avec l'appareil.",
+  steps:["Désactiver le codage vidéo haute efficacité (H.265) dans les paramètres, ou « Réinitialiser les paramètres ».","Aide → Éteindre Shadow, puis redémarrer.","Tester depuis un appareil plus récent pour vérifier la compatibilité.","Vérifier les exigences minimales et mettre à jour les pilotes graphiques de l'appareil local."],
+  symptom:"Après avoir activé une option de codage vidéo avancée sur un vieux laptop, le stream échoue (problème de configuration/résolution).",
+  manip:"Désactiver le H.265 (ou réinitialiser les paramètres) et mettre à jour les pilotes graphiques locaux.",
+  tickets:["J'ai coché le H.265 dans les paramètres pour avoir une meilleure image et depuis mon vieux laptop affiche une erreur de configuration/résolution."]},
+
+/* ---------- Répertoire des codes et messages d'erreur ---------- */
+{ id:"A-100", codes:["A-100"], fam:"A", sev:"orange", url:REPERTOIRE,
+  title:"Le flux de connexion ne peut pas être démarré",
+  meaning:"Le flux de connexion au launcher ne peut pas démarrer.",
+  cause:"Le port local 32600 est déjà utilisé, ou le pare-feu n'est pas compatible avec Shadow.",
+  steps:["Vérifier que le port 32600 n'est pas déjà utilisé par une autre application.","Rendre le pare-feu compatible avec Shadow.","Réessayer la connexion."],
+  symptom:"La connexion ne démarre même pas : un autre logiciel occupe déjà le port réseau dont le launcher a besoin.",
+  manip:"Libérer le port 32600 et rendre le pare-feu compatible avec Shadow.",
+  tickets:["Je dev en local avec un serveur sur le port 32600 et depuis Shadow me dit que le flux de connexion ne peut pas être démarré. Coïncidence ?"]},
+
+{ id:"A-402", codes:["A-402"], fam:"A", sev:"red", url:REPERTOIRE,
+  title:"Compte en attente",
+  meaning:"Compte en attente de paiement.",
+  cause:"Le paiement était dû et deux tentatives de prélèvement ont échoué.",
+  steps:["Mettre à jour le moyen de paiement depuis son compte pour rétablir le service."],
+  symptom:"La carte bancaire de l'utilisateur a expiré le mois dernier et son compte est bloqué « en attente ».",
+  manip:"Mettre à jour le moyen de paiement dans l'espace compte.",
+  tickets:["Ma carte bancaire a expiré, j'ai reçu deux mails de paiement refusé et maintenant mon compte est « en attente »."]},
+
+{ id:"A-403", codes:["A-403"], fam:"A", sev:"orange", url:REPERTOIRE,
+  title:"Email ou mot de passe invalide",
+  meaning:"Identifiants refusés.",
+  cause:"Email ou mot de passe incorrect.",
+  steps:["Vérifier l'email et le mot de passe saisis.","Consulter sa boîte mail pour plus d'informations."],
+  symptom:"L'utilisateur tape son mot de passe avec le verrouillage majuscules activé.",
+  manip:"Vérifier ses identifiants et consulter ses e-mails.",
+  tickets:["Il me dit email ou mot de passe invalide alors que je suis SÛR de mon mot de passe. (ah… la touche majuscule était activée)"]},
+
+{ id:"A-429", codes:["A-429"], fam:"A", sev:"green", url:REPERTOIRE,
+  title:"Trop de tentatives de connexion",
+  meaning:"Trop de tentatives de connexion avec un email ou un mot de passe incorrect.",
+  cause:"Protection contre les tentatives répétées.",
+  steps:["Patienter, puis réessayer plus tard avec les bons identifiants."],
+  symptom:"Après dix essais de mot de passe ratés d'affilée, plus moyen de tenter quoi que ce soit.",
+  manip:"Attendre avant de réessayer.",
+  tickets:["J'ai testé tous mes anciens mots de passe un par un et maintenant il me dit « trop de tentatives » 😩"]},
+
+{ id:"A-432", codes:["A-432"], fam:"A", sev:"green", url:REPERTOIRE,
+  title:"Content de vous revoir !",
+  meaning:"L'abonnement n'est plus actif ; il peut être redémarré à tout moment.",
+  cause:"Abonnement résilié / inactif.",
+  steps:["Redémarrer son abonnement depuis son compte."],
+  symptom:"Un ancien abonné revient après un an de pause et le launcher l'accueille chaleureusement… sans le laisser jouer.",
+  manip:"Réactiver l'abonnement.",
+  tickets:["J'avais résilié l'an dernier, je reviens et le launcher me dit juste « Content de vous revoir ! ». Sympa mais je fais quoi ?"]},
+
+{ id:"A-468", codes:["A-468"], fam:"A", sev:"green", url:REPERTOIRE, twin:"maint",
+  title:"Maintenance programmée en cours",
+  meaning:"Une maintenance programmée est en cours.",
+  cause:"Opération de maintenance planifiée côté Shadow.",
+  steps:["Consulter la page de statut pour plus d'informations.","Réessayer après la maintenance."],
+  symptom:"Dès la connexion au compte, le launcher annonce une maintenance programmée.",
+  manip:"Consulter la page de statut et attendre la fin de la maintenance.",
+  tickets:["Impossible de me connecter, maintenance programmée en cours dès l'écran de connexion. Ça dure combien de temps en général ?"]},
+
+{ id:"A-469", codes:["A-469"], fam:"A", sev:"green", url:REPERTOIRE,
+  title:"Votre Shadow est en cours de déploiement",
+  meaning:"Le Shadow est en cours de déploiement.",
+  cause:"Le Shadow PC n'est pas encore entièrement déployé.",
+  steps:["Réessayer plus tard."],
+  symptom:"Le PC de l'utilisateur est encore en train d'être déployé.",
+  manip:"Patienter et réessayer plus tard.",
+  tickets:["On me dit que mon Shadow est « en cours de déploiement ». Il arrive en camion ou quoi ? 😄"]},
+
+{ id:"A-504", codes:["A-504"], fam:"A", sev:"orange", url:REPERTOIRE, twin:"net",
+  title:"Impossible de joindre le serveur de connexion",
+  meaning:"Le serveur de connexion ne répond pas.",
+  cause:"Connexion Internet défaillante ou incident côté serveur de connexion.",
+  steps:["Vérifier sa connexion Internet.","Consulter la page de statut pour un incident connu."],
+  symptom:"Le launcher n'arrive pas à joindre le serveur d'authentification.",
+  manip:"Vérifier sa connexion et la page de statut.",
+  tickets:["Le launcher dit qu'il n'arrive pas à joindre le serveur de connexion. Il y a une panne chez vous ?"]},
+
+{ id:"A-599", codes:["A-599"], fam:"A", sev:"orange", url:REPERTOIRE, twin:"net",
+  title:"Vérifiez votre connexion Internet",
+  meaning:"La connexion Internet de l'utilisateur pose problème.",
+  cause:"Souci réseau local ou chez le fournisseur d'accès.",
+  steps:["Vérifier sa connexion Internet.","Consulter le site de son FAI pour un incident dans sa zone."],
+  symptom:"Toute la rue a perdu Internet ; le launcher demande de vérifier la connexion.",
+  manip:"Vérifier sa connexion et le site de son fournisseur d'accès.",
+  tickets:["Plus rien ne charge, ni YouTube ni Shadow, et le launcher me dit de vérifier ma connexion Internet. Mon FAI a peut-être un souci dans le quartier."]},
+
+{ id:"L-104", codes:["L-104","L-105"], fam:"L", sev:"orange", url:REPERTOIRE, twin:"stream",
+  title:"Désolé, un problème est survenu lors de la réception du flux (L-104 / L-105)",
+  meaning:"Problème lors de la réception du flux, remonté par le launcher.",
+  cause:"Réception du flux interrompue au lancement.",
+  steps:["Éteindre le Shadow PC.","Le redémarrer."],
+  symptom:"Le launcher signale un souci de réception du flux (codes 104/105 de la famille launcher).",
+  manip:"Éteindre le Shadow PC puis le redémarrer.",
+  tickets:["Le launcher me dit « problème lors de la réception du flux », code en 10x côté launcher. J'éteins/rallume ?"]},
+
+{ id:"L-108", codes:["L-108"], fam:"L", sev:"orange", url:REPERTOIRE, twin:"unknown",
+  title:"Un problème inconnu est survenu",
+  meaning:"Problème inconnu remonté par le launcher.",
+  cause:"Non précisée.",
+  steps:["Redémarrer l'application.","Si le problème persiste : contacter le support."],
+  symptom:"Le launcher affiche un « problème inconnu » sans plus de précision.",
+  manip:"Redémarrer l'application, puis contacter le support si ça persiste.",
+  tickets:["« Un problème inconnu est survenu »… merci, très précis 😂 C'est le launcher qui me sort ça."]},
+
+{ id:"L-110", codes:["L-110"], fam:"L", sev:"red", url:REPERTOIRE, twin:"launchapp",
+  title:"Le lanceur n'a pas pu démarrer l'application de streaming (support + journaux)",
+  meaning:"Le lanceur n'a pas pu démarrer l'application de streaming.",
+  cause:"Échec du démarrage de l'application de streaming nécessitant une analyse du support.",
+  steps:["Contacter le support.","Envoyer les journaux (logs) depuis la page Aide du launcher."],
+  symptom:"L'application de streaming ne démarre pas et le message renvoie directement vers le support et l'envoi de journaux.",
+  manip:"Contacter le support et envoyer les journaux depuis la page Aide.",
+  tickets:["Le lanceur n'a pas pu démarrer l'appli de streaming et me dit directement de contacter le support et d'envoyer mes journaux. Voilà, je vous contacte !"]}
+];
+
+/* ============================================================
+   UTILITAIRES
+   ============================================================ */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle = a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+const fold = s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function norm(s){
+  let x=String(s).toUpperCase().trim().replace(/[\s:_.–—\/]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  x=x.replace(/^([A-Z]+)(\d)/,"$1-$2");
+  return x;
+}
+const codesLabel = c=>{
+  if(c.id==="R-600") return "R-600 → R-633, R-700";
+  if(c.id==="U-200") return "U-200 → U-207, U-250 → U-254, U-299";
+  if(c.id==="U-101") return "U-101 → U-106";
+  return c.codes.join(" / ");
+};
+function accepted(c){
+  if(!c.same) return c.codes;
+  return DB.filter(d=>d.twin===c.twin).flatMap(d=>d.codes);
+}
+const GRADES = [
+  {min:0,    name:"Stagiaire Garde de Nuit",   desc:"Tu connais le chemin de la machine à café du datacenter. C'est un début."},
+  {min:350,  name:"Technicien Support N1",     desc:"Les tickets du quotidien ne te font plus peur."},
+  {min:750,  name:"Sauveur de Strasbourg",     desc:"Quand le DC clignote, c'est toi qu'on appelle."},
+  {min:1150, name:"Architecte Datacenter",     desc:"Tu récites les procédures avant même que le launcher plante."}
+];
+const gradeOf = s=>GRADES.filter(g=>s>=g.min).pop().name;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200)}
+function stamp(){const d=new Date();return d.toLocaleTimeString("fr-FR")}
+function incidentId(){return "INC-"+Math.floor(100000+Math.random()*899999)}
+
+function ficheHTML(c, verdict){
+  return `<div class="fiche">
+    ${verdict||""}
+    <div class="badges">${c.codes.length>6?`<span class="badge code">${esc(codesLabel(c))}</span>`:c.codes.map(x=>`<span class="badge code">${esc(x)}</span>`).join("")}
+      <span class="sev ${c.sev}">● ${SEV[c.sev]}</span></div>
+    <h3>${esc(c.title)}</h3>
+    <h4>Signification</h4><p>${esc(c.meaning)}</p>
+    <h4>Cause technique</h4><p>${esc(c.cause)}</p>
+    <h4>Procédure de dépannage</h4><ol>${c.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <h4>Famille ${esc(c.fam)}</h4><p class="muted">${esc(FAM[c.fam])}</p>
+    <div class="src">Source : <a href="${c.url}" target="_blank" rel="noopener">${c.url===REPERTOIRE?"Répertoire des codes et messages d'erreur de Shadow PC":"article officiel du Centre d'aide Shadow"} ↗</a> · fiche résumée, l'article officiel fait foi.</div>
+  </div>`;
+}
+
+/* ============================================================
+   ÉTAT & NAVIGATION
+   ============================================================ */
+const ROUNDS = 10, TICKET_TIME = 15;
+const S = {mode:null, round:0, score:0, streak:0, best:0, hist:[], seen:[], deck:[], cur:null, ok:0};
+const store = {
+  get(k,d){try{return JSON.parse(localStorage.getItem("seh_"+k))??d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("seh_"+k,JSON.stringify(v))}catch(e){}}
+};
+
+function show(view){
+  ["home","guess","ticket","lex","end"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==view));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.view===view||(view==="end"&&b.dataset.view===S.mode)));
+  if(view!=="ticket") stopTimer();
+  if(view==="lex") renderLex();
+  if(view==="home") renderHome();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function hud(){
+  $("#hudScore").textContent=S.score;
+  $("#hudStreak").textContent=S.streak;
+  $("#hudRound").textContent=S.mode?`${Math.min(S.round,ROUNDS)}/${ROUNDS}`:"–";
+  $("#hudGrade").textContent=gradeOf(S.score);
+}
+function streakBonus(){return Math.min(S.streak,10)*10}
+function win(pts, emoji){
+  S.streak++; S.best=Math.max(S.best,S.streak); S.ok++;
+  const total=pts+streakBonus(); S.score+=total; S.hist.push(emoji); hud(); return total;
+}
+function lose(){S.streak=0; S.hist.push("🟥"); hud()}
+
+function startGame(mode){
+  Object.assign(S,{mode, round:0, score:0, streak:0, best:0, hist:[], seen:[], ok:0, ended:false});
+  S.deck = shuffle(DB);
+  hud(); show(mode);
+  mode==="guess"?nextGuess():nextTicket();
+}
+function draw(){ if(!S.deck.length) S.deck=shuffle(DB); return S.deck.pop(); }
+function maybeEnd(){ if(S.round>=ROUNDS){ endGame(); return true } return false }
+
+/* ============================================================
+   MODE DEVINETTE
+   ============================================================ */
+const G = {hints:1, tries:0, done:false};
+const GUESS_PTS = [100,60,30];
+function nextGuess(){
+  if(maybeEnd()) return;
+  S.round++; hud();
+  const c=draw(); S.cur=c; S.seen.push(c);
+  Object.assign(G,{hints:1,tries:0,done:false});
+  $("#gIncident").textContent=incidentId();
+  $("#gLog").innerHTML=`[${stamp()}] ALERTE · ticket N1 ouvert · 3 essais disponibles<br>[${stamp()}] gain potentiel : ${GUESS_PTS[0]} pts`;
+  $("#h1t").textContent=c.symptom;
+  const pre=c.id.split("-")[0], digits=c.id.split("-")[1].length;
+  $("#h2t").dataset.txt=`Famille « ${pre} » : ${FAM[c.fam]}. Le code s'écrit ${pre}- suivi de ${digits} chiffre${digits>1?"s":""}.`;
+  $("#h3t").dataset.txt=c.manip;
+  ["#h2","#h3"].forEach(h=>{$(h).classList.add("locked");$(h+"t").textContent="🔒 verrouillé"});
+  $("#unlock").disabled=false; $("#unlock").textContent="Débloquer l'indice 2 (max 60 pts)";
+  $("#gInput").value=""; $("#gInput").disabled=false; $("#gSubmit").disabled=false; $("#gGiveup").disabled=false;
+  $("#gFeedback").innerHTML=""; $("#gFiche").innerHTML=""; $("#gNext").classList.add("hidden");
+  $("#gNext").textContent=S.round>=ROUNDS?"Voir le bilan →":"Manche suivante →";
+  setTimeout(()=>$("#gInput").focus({preventScroll:true}),50);
+}
+function guessPotential(){return Math.max(10,GUESS_PTS[G.hints-1]-G.tries*15)}
+function unlockHint(){
+  if(G.done||G.hints>=3) return;
+  G.hints++;
+  const h="#h"+G.hints; $(h).classList.remove("locked"); $(h+"t").textContent=$(h+"t").dataset.txt;
+  if(G.hints===2){$("#unlock").textContent="Débloquer l'indice 3 (max 30 pts)"} else {$("#unlock").disabled=true;$("#unlock").textContent="Tous les indices sont débloqués"}
+  $("#gLog").innerHTML+=`<br>[${stamp()}] indice ${G.hints} débloqué · gain potentiel : ${guessPotential()} pts`;
+}
+function submitGuess(e){
+  e.preventDefault(); if(G.done) return;
+  const raw=$("#gInput").value; if(!raw.trim()) return;
+  const v=norm(raw), c=S.cur;
+  if(!/^[A-Z]{1,2}-\d{1,3}$/.test(v)){$("#gFeedback").innerHTML=`<span class="warn">Format attendu : lettres-chiffres, ex. S-101, VD-100.</span>`;return}
+  if(accepted(c).includes(v)){
+    const pts=guessPotential();
+    const emoji=G.hints===1?"🟩":G.hints===2?"🟨":"🟧";
+    const total=win(pts,emoji);
+    const twinNote = !c.codes.includes(v) ? ` <span class="muted">(${esc(v)} partage exactement la même fiche officielle que ${esc(c.id)})</span>` : "";
+    finishGuess(`<div class="feedback ok" style="margin-top:0">✔ Ticket résolu : ${esc(v)}. +${total} pts (${pts} + bonus série ${total-pts})${twinNote}</div>`);
+  } else {
+    G.tries++;
+    if(G.tries>=3){ lose(); finishGuess(`<div class="feedback ko" style="margin-top:0">✖ Trois essais ratés. Il fallait trouver <b>${esc(c.id)}</b>${c.codes.length>1?` (ou ${esc(codesLabel(c))})`:""}.</div>`); }
+    else {
+      const sameFam = v.split("-")[0]===c.id.split("-")[0];
+      $("#gFeedback").innerHTML=`<span class="ko">✖ ${esc(v)} : ce n'est pas ça.</span> ${sameFam?'<span class="ok">La famille est bonne.</span>':'<span class="muted">Mauvaise famille.</span>'} <span class="muted">Essais restants : ${3-G.tries} · gain potentiel : ${guessPotential()} pts</span>`;
+      $("#gInput").select();
+    }
+  }
+}
+function giveUp(){ if(G.done) return; lose(); finishGuess(`<div class="feedback ko" style="margin-top:0">Abandon. La réponse était <b>${esc(S.cur.id)}</b>.</div>`) }
+function finishGuess(verdict){
+  G.done=true;
+  ["#h2","#h3"].forEach(h=>{$(h).classList.remove("locked");$(h+"t").textContent=$(h+"t").dataset.txt});
+  $("#unlock").disabled=true; $("#gInput").disabled=true; $("#gSubmit").disabled=true; $("#gGiveup").disabled=true;
+  $("#gFeedback").innerHTML="";
+  $("#gFiche").innerHTML=ficheHTML(S.cur,verdict);
+  $("#gNext").classList.remove("hidden"); $("#gNext").focus({preventScroll:true});
+}
+
+/* ============================================================
+   MODE TICKET
+   ============================================================ */
+const USERS = [["Kevin_du_92","#22d3ee"],["Mamie_Gaming","#a855f7"],["xX_Sn1p3r_Xx","#f59e0b"],["Lucie.archi","#22c55e"],["Bruno (compta)","#f472b6"],["Theo_streamer","#60a5fa"],["Nadia_dev","#34d399"],["Jean-Mi","#fbbf24"],["Sam_3D","#c084fc"],["Yasmine_IRL","#38bdf8"]];
+const T = {timer:null, left:TICKET_TIME, done:false, opts:[]};
+function distractors(c){
+  const pool=DB.filter(d=>d!==c && (!c.twin || d.twin!==c.twin));
+  const out=[];
+  const add=(list,max)=>{for(const d of list){ if(out.length>=max) break; if(out.includes(d)||(d.twin && out.some(o=>o.twin===d.twin))) continue; out.push(d); }};
+  add(shuffle(pool.filter(d=>d.fam===c.fam)),2);   // 2 pièges de la même famille si possible
+  add(shuffle(pool),3);
+  return out;
+}
+function nextTicket(){
+  if(maybeEnd()) return;
+  S.round++; hud();
+  const c=draw(); S.cur=c; S.seen.push(c);
+  const [name,col]=pick(USERS);
+  $("#tIncident").textContent=incidentId();
+  $("#tAvatar").textContent=name[0].toUpperCase(); $("#tAvatar").style.background=col;
+  $("#tWho").innerHTML=`${esc(name)}<span>aujourd'hui à ${stamp()}</span>`;
+  $("#tMsg").textContent=pick(c.tickets);
+  T.opts=shuffle([c,...distractors(c)]); T.done=false; T.left=TICKET_TIME;
+  $("#tChoices").classList.remove("revealed");
+  $("#tChoices").innerHTML=T.opts.map((o,i)=>`<button class="choice" data-i="${i}"><span class="k">${i+1}</span><span><span class="c">${esc(o.id)}</span><span class="t">${esc(o.title)}</span></span></button>`).join("");
+  $("#tFeedback").innerHTML=""; $("#tFiche").innerHTML=""; $("#tNext").classList.add("hidden");
+  $("#tNext").textContent=S.round>=ROUNDS?"Voir le bilan →":"Ticket suivant →";
+  startTimer();
+}
+function startTimer(from=TICKET_TIME){
+  stopTimer(); const t0=performance.now();
+  const tick=()=>{
+    T.left=Math.max(0,from-(performance.now()-t0)/1000);
+    const p=T.left/TICKET_TIME*100;
+    $("#tBar").style.width=p+"%";
+    $("#tTimer").className="timer"+(p<25?" low":p<55?" mid":"");
+    $("#tLeft").textContent=`SLA : ${T.left.toFixed(1)} s restantes · gain potentiel : ${ticketPts()} pts`;
+    if(T.left<=0){ stopTimer(); answerTicket(-1); }
+  };
+  tick(); T.timer=setInterval(tick,100);
+}
+function stopTimer(){ if(T.timer){clearInterval(T.timer);T.timer=null} }
+function ticketPts(){return Math.round(40+60*T.left/TICKET_TIME)}
+function answerTicket(i){
+  if(T.done) return; T.done=true; stopTimer();
+  $("#tChoices").classList.add("revealed");
+  const c=S.cur, chosen=T.opts[i], btns=[...document.querySelectorAll("#tChoices .choice")];
+  btns.forEach((b,k)=>{b.disabled=true; if(T.opts[k]===c) b.classList.add("good"); else if(k===i) b.classList.add("bad")});
+  let verdict;
+  if(chosen===c){
+    const pts=ticketPts(); const emoji=T.left>=TICKET_TIME/2?"🟩":"🟨";
+    const total=win(pts,emoji);
+    verdict=`<div class="feedback ok" style="margin-top:0">✔ Bon diagnostic en ${(TICKET_TIME-T.left).toFixed(1)} s : +${total} pts (${pts} + bonus série ${total-pts})</div>`;
+  } else {
+    lose();
+    verdict=`<div class="feedback ko" style="margin-top:0">${i<0?"⏰ SLA dépassé, l'utilisateur a fermé le ticket.":"✖ Mauvais code : "+esc(chosen.id)+"."} La bonne réponse était <b>${esc(c.id)}</b>.</div>`;
+  }
+  $("#tFiche").innerHTML=ficheHTML(c,verdict);
+  $("#tNext").classList.remove("hidden"); $("#tNext").focus({preventScroll:true});
+}
+
+/* ============================================================
+   FIN DE PARTIE & PARTAGE DISCORD
+   ============================================================ */
+function shareText(){
+  const label=S.mode==="guess"?"Mode Devinette 🔎":"Mode Ticket ⏱️";
+  const url=/^https?:/.test(location.href)?"\n"+location.href.split("#")[0]:"";
+  return `🛰️ Shadow Error Hunter · ${label}\n${S.hist.join("")}${"⬛".repeat(Math.max(0,ROUNDS-S.hist.length))}\n🎯 ${S.ok}/${ROUNDS} · ${S.score} pts · série max 🔥${S.best}\n🏅 ${gradeOf(S.score)}${url}`;
+}
+function endGame(){
+  stopTimer(); S.ended=true;
+  const rec=store.get("best_"+S.mode,0); const isRec=S.score>rec;
+  if(isRec) store.set("best_"+S.mode,S.score);
+  store.set("games",store.get("games",0)+1);
+  $("#endTitle").textContent=isRec?"Fin de service · nouveau record ! 🏆":"Fin de service";
+  $("#endSub").textContent=S.mode==="guess"?"🟩 trouvé avec 1 indice · 🟨 2 indices · 🟧 3 indices · 🟥 raté":"🟩 répondu en moins de la moitié du temps · 🟨 correct mais lent · 🟥 raté ou hors délai";
+  $("#endEmoji").textContent=S.hist.join("");
+  $("#endScore").textContent=S.score+" pts";
+  $("#endStreak").textContent="🔥 "+S.best;
+  $("#endGrade").textContent=gradeOf(S.score);
+  $("#endShare").textContent=shareText();
+  $("#endList").innerHTML=S.seen.map((c,i)=>lexItem(c,S.hist[i])).join("");
+  show("end");
+}
+async function copyShare(){
+  const txt=shareText();
+  try{ await navigator.clipboard.writeText(txt); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy")}catch(_){} ta.remove(); }
+  toast("Copié ! Colle-le dans #général 📋");
+}
+
+/* ============================================================
+   LEXIQUE
+   ============================================================ */
+let lexFam="ALL";
+function lexItem(c,prefix){
+  return `<button class="lexitem" data-id="${c.id}">
+    <span class="badges"><span class="codes">${prefix?prefix+" ":""}${esc(codesLabel(c))}</span><span class="sev ${c.sev}">●</span></span>
+    <span class="tt">${esc(c.title)}</span></button>`;
+}
+function renderLex(){
+  const fams=["ALL",...Object.keys(FAM)];
+  $("#lexFams").innerHTML=fams.map(f=>`<button data-fam="${f}" class="${f===lexFam?"on":""}" title="${f==="ALL"?"Toutes les familles":esc(FAM[f])}">${f==="ALL"?"Toutes":f+"-"}</button>`).join("");
+  const q=fold($("#lexSearch").value.trim()), qn=norm($("#lexSearch").value);
+  const list=DB.filter(c=>{
+    if(lexFam!=="ALL"&&c.fam!==lexFam) return false;
+    if(!q) return true;
+    if(c.codes.some(x=>x===qn||x.startsWith(qn))) return true;
+    return fold([c.codes.join(" "),c.title,c.meaning,c.cause,c.steps.join(" "),c.symptom,c.manip,FAM[c.fam]].join(" ")).includes(q);
+  }).sort((a,b)=>a.fam.localeCompare(b.fam)||a.id.localeCompare(b.id,"fr",{numeric:true}));
+  $("#lexCount").textContent=`${list.length} fiche${list.length>1?"s":""} · ${list.reduce((n,c)=>n+c.codes.length,0)} codes`;
+  $("#lexGrid").innerHTML=list.length?list.map(c=>lexItem(c)).join(""):`<p class="muted">Aucune fiche ne correspond. Essaie un code (ex. <span class="mono">R-105</span>) ou un mot-clé (ex. <i>pilotes</i>).</p>`;
+}
+function openFiche(id){
+  const c=DB.find(d=>d.id===id); if(!c) return;
+  $("#modalBody").innerHTML=ficheHTML(c,`<p class="muted" style="margin:0 0 8px"><b>Symptôme typique :</b> ${esc(c.symptom)}</p>`);
+  $("#modal").classList.add("open"); $("#modalClose").focus();
+}
+function closeModal(){$("#modal").classList.remove("open")}
+
+/* ============================================================
+   ACCUEIL
+   ============================================================ */
+function renderHome(){
+  $("#dbCount").textContent=`${DB.length} fiches · ${DB.reduce((n,c)=>n+c.codes.length,0)} codes indexés`;
+  $("#gradeList").innerHTML=GRADES.map(g=>`<div class="gradebox"><b>${g.name}</b><span class="mono muted">≥ ${g.min} pts</span><br>${g.desc}</div>`).join("");
+  $("#records").textContent=`Records · Devinette : ${store.get("best_guess",0)} pts · Ticket : ${store.get("best_ticket",0)} pts · Parties jouées : ${store.get("games",0)}`;
+}
+
+/* ============================================================
+   ÉVÉNEMENTS
+   ============================================================ */
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{
+  const v=b.dataset.view;
+  if((v==="guess"||v==="ticket") && (S.mode!==v || S.round===0 || S.ended)) startGame(v);
+  else { show(v); if(v==="ticket" && !T.done) startTimer(T.left); }
+}));
+document.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>startGame(b.dataset.start)));
+document.querySelectorAll("[data-view-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.viewGo)));
+$("#unlock").addEventListener("click",unlockHint);
+$("#gForm").addEventListener("submit",submitGuess);
+$("#gGiveup").addEventListener("click",giveUp);
+$("#gNext").addEventListener("click",nextGuess);
+$("#tNext").addEventListener("click",nextTicket);
+$("#tChoices").addEventListener("click",e=>{const b=e.target.closest(".choice"); if(b) answerTicket(+b.dataset.i)});
+$("#copyBtn").addEventListener("click",copyShare);
+$("#replayBtn").addEventListener("click",()=>startGame(S.mode));
+$("#lexSearch").addEventListener("input",renderLex);
+$("#lexFams").addEventListener("click",e=>{const b=e.target.closest("button"); if(b){lexFam=b.dataset.fam; renderLex()}});
+document.addEventListener("click",e=>{const b=e.target.closest(".lexitem"); if(b) openFiche(b.dataset.id)});
+$("#modalClose").addEventListener("click",closeModal);
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal") closeModal()});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeModal();
+  if(!$("#view-ticket").classList.contains("hidden") && !T.done && /^[1-4]$/.test(e.key)) answerTicket(+e.key-1);
+  else if(e.key==="Enter" && !$("#view-ticket").classList.contains("hidden") && T.done && document.activeElement!==$("#tNext")) nextTicket();
+});
+document.addEventListener("visibilitychange",()=>{ /* pas de triche par onglet caché : le chrono continue */ });
+
+renderHome(); hud();
+</script>
+</body>
+</html>
